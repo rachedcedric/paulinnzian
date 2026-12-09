@@ -14,6 +14,7 @@ import {
   exchangeRateUpdateSchema,
   shippingRateUpdateSchema,
   promoProductSchema,
+  carrierSchema,
 } from "@/lib/validations";
 import { isWhatsAppHost, sourceLabel } from "@/lib/site-stats";
 import {
@@ -21,7 +22,7 @@ import {
   csvRow,
   formatOrderDateTime,
   nextDay,
-  nextTrackingNumber,
+  lastTrackingSequence,
   orderShippingFee,
   parseOrderListParams,
   shiftDate,
@@ -252,6 +253,7 @@ export async function createOrder(data: unknown) {
         data: {
           ...rest,
           ...pricing,
+          carrierId: rest.carrierId || null,
           customerEmail: rest.customerEmail || null,
           storeName: rest.storeName || null,
           storeOrderNumber: rest.storeOrderNumber || null,
@@ -304,6 +306,7 @@ export async function updateOrder(id: string, data: unknown) {
         data: {
           ...rest,
           ...pricing,
+          carrierId: rest.carrierId || null,
           customerEmail: rest.customerEmail || null,
           storeName: rest.storeName || null,
           storeOrderNumber: rest.storeOrderNumber || null,
@@ -340,6 +343,72 @@ export async function updateOrderWeight(data: unknown) {
   } catch {
     return { success: false, error: "Impossible d'enregistrer les frais de transport" };
   }
+}
+
+export async function setOrderPayment(id: string, field: unknown, paid: unknown) {
+  await requireManager();
+  if (!isValidEntityId(id) || (field !== "clientPaid" && field !== "carrierPaid") || typeof paid !== "boolean") {
+    return { success: false, error: "Données invalides" };
+  }
+  try {
+    await prisma.order.update({ where: { id }, data: { [field]: paid } });
+    revalidatePath("/admin/commandes");
+    return { success: true };
+  } catch {
+    return { success: false, error: "Commande introuvable" };
+  }
+}
+
+export async function adminGetCarriers() {
+  await requireViewer();
+  return prisma.carrier.findMany({
+    orderBy: [{ isActive: "desc" }, { name: "asc" }],
+    include: { _count: { select: { orders: true } } },
+  });
+}
+
+export async function createCarrier(data: unknown) {
+  await requireManager();
+  const parsed = carrierSchema.safeParse(data);
+  if (!parsed.success) return { success: false, error: "Données invalides" };
+  const { phone, notes, ...rest } = parsed.data;
+  await prisma.carrier.create({ data: { ...rest, phone: phone || null, notes: notes || null } });
+  revalidatePath("/admin/transporteurs");
+  revalidatePath("/admin/commandes");
+  return { success: true };
+}
+
+export async function updateCarrier(id: string, data: unknown) {
+  await requireManager();
+  if (!isValidEntityId(id)) return invalidIdResult;
+  const parsed = carrierSchema.safeParse(data);
+  if (!parsed.success) return { success: false, error: "Données invalides" };
+  const { phone, notes, ...rest } = parsed.data;
+  try {
+    await prisma.carrier.update({ where: { id }, data: { ...rest, phone: phone || null, notes: notes || null } });
+  } catch {
+    return { success: false, error: "Transporteur introuvable" };
+  }
+  revalidatePath("/admin/transporteurs");
+  revalidatePath("/admin/commandes");
+  return { success: true };
+}
+
+export async function deleteCarrier(id: string) {
+  await requireManager();
+  if (!isValidEntityId(id)) return invalidIdResult;
+  const used = await prisma.order.count({ where: { carrierId: id } });
+  if (used > 0) {
+    return { success: false, error: `Ce transporteur a ${used} commande(s) : désactivez-le plutôt que de le supprimer.` };
+  }
+  try {
+    await prisma.carrier.delete({ where: { id } });
+  } catch {
+    return { success: false, error: "Suppression impossible" };
+  }
+  revalidatePath("/admin/transporteurs");
+  revalidatePath("/admin/commandes");
+  return { success: true };
 }
 
 export async function deleteOrder(id: string) {
@@ -706,6 +775,9 @@ async function buildOrderWhere(params: OrderListParams): Promise<Prisma.OrderWhe
   }
   if (params.status) and.push({ status: params.status });
   if (params.destination) and.push({ destinationCity: params.destination });
+  if (params.payment === "client") and.push({ clientPaid: false });
+  // An order with no carrier owes no carrier anything.
+  if (params.payment === "carrier") and.push({ carrierPaid: false, carrierId: { not: null } });
   if (params.dateFrom || params.dateTo) {
     and.push({
       createdAt: {
@@ -731,13 +803,13 @@ export async function adminListOrders(rawParams: unknown) {
   const totalPages = Math.max(1, Math.ceil(total / params.limit));
   const page = Math.min(params.page, totalPages);
 
-  const [orders, totalOrders, delivered, phones, destinations, shippingRates, lastOrder] = await Promise.all([
+  const [orders, totalOrders, delivered, phones, destinations, shippingRates, trackingNumbers, carriers] = await Promise.all([
     prisma.order.findMany({
       where,
       orderBy: buildOrderSort(params),
       skip: (page - 1) * params.limit,
       take: params.limit,
-      include: { trackingEvents: { orderBy: { displayOrder: "asc" } } },
+      include: { trackingEvents: { orderBy: { displayOrder: "asc" } }, carrier: { select: { name: true } } },
     }),
     prisma.order.count(),
     prisma.order.count({ where: { status: "DELIVERED" } }),
@@ -748,10 +820,11 @@ export async function adminListOrders(rawParams: unknown) {
       orderBy: { displayOrder: "asc" },
       select: { id: true, name: true, pricingType: true, price: true, percentage: true },
     }),
-    // The "previous order" is the last one created; its number is incremented for the next one.
-    prisma.order.findFirst({
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      select: { trackingNumber: true },
+    // shortcut: reads every tracking number to find the highest counter; move to a SQL MAX if orders reach tens of thousands.
+    prisma.order.findMany({ select: { trackingNumber: true } }),
+    prisma.carrier.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, isActive: true, servesAbidjan: true, servesDakar: true },
     }),
   ]);
 
@@ -760,14 +833,6 @@ export async function adminListOrders(rawParams: unknown) {
     rate.pricingType === "PER_KG" && rate.price !== null ? [{ id: rate.id, name: rate.name, price: rate.price }] : [],
   );
   const luxePercent = shippingRates.find((rate) => rate.pricingType === "PERCENTAGE" && rate.percentage !== null)?.percentage ?? null;
-
-  // Skip numbers already taken (one typed by hand ahead of the sequence), so the prefilled one always saves.
-  let nextNumber = nextTrackingNumber(lastOrder?.trackingNumber);
-  for (let i = 0; i < 50; i++) {
-    const taken = await prisma.order.findUnique({ where: { trackingNumber: nextNumber }, select: { id: true } });
-    if (!taken) break;
-    nextNumber = nextTrackingNumber(nextNumber);
-  }
 
   return {
     params: { ...params, page },
@@ -785,7 +850,9 @@ export async function adminListOrders(rawParams: unknown) {
     weightRate: kgRates[0]?.price ?? 0,
     kgRates,
     luxePercent,
-    nextTrackingNumber: nextNumber,
+    // Counter for the next order; the form adds the city prefix and the year (see buildTrackingNumber).
+    nextSequence: lastTrackingSequence(trackingNumbers.map((order) => order.trackingNumber)) + 1,
+    carriers,
   };
 }
 

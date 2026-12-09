@@ -70,6 +70,19 @@ export const orderSchema = z.object({
   // Per-kg tariff picked in the form; the server reads its price, the client never sends one.
   shippingRateId: entityIdSchema.optional().or(z.literal("")),
   orderDate: z.iso.date().optional().or(z.literal("")),
+  carrierId: entityIdSchema.optional().or(z.literal("")),
+  clientPaid: z.boolean().default(false),
+  carrierPaid: z.boolean().default(false),
+});
+
+export const carrierSchema = z.object({
+  name: z.string().trim().min(2, "Le nom est requis").max(100),
+  type: z.enum(["COMPANY", "PERSON"]),
+  phone: z.string().trim().max(30).optional(),
+  servesAbidjan: z.boolean(),
+  servesDakar: z.boolean(),
+  notes: z.string().trim().max(2_000).optional(),
+  isActive: z.boolean(),
 });
 
 export const orderWeightSchema = z.object({
@@ -156,6 +169,7 @@ export type ContactFormData = z.infer<typeof contactSchema>;
 export type StoreFormData = z.infer<typeof storeSchema>;
 export type PromoProductFormData = z.input<typeof promoProductSchema>;
 export type OrderFormData = z.infer<typeof orderSchema>;
+export type CarrierFormData = z.infer<typeof carrierSchema>;
 export type OrderWeightFormData = z.infer<typeof orderWeightSchema>;
 export type TrackingEventFormData = z.infer<typeof trackingEventSchema>;
 export type TestimonialFormData = z.infer<typeof testimonialSchema>;

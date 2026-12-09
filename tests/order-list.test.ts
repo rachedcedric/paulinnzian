@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildOrderListQuery, calculateWeightCharge, csvCell, dateInTimeZone, exchangeMargin, getPageWindow, nextDay,
-  nextTrackingNumber, orderShippingFee, parseOrderListParams, shiftDate, zonedDayStart,
+  buildTrackingNumber, lastTrackingSequence, orderShippingFee, parseOrderListParams, shiftDate, zonedDayStart,
 } from "../src/lib/order-list";
 
-test("the next tracking number follows the previous order", () => {
-  assert.equal(nextTrackingNumber("ABJ-2026-252"), "ABJ-2026-253");
-  assert.equal(nextTrackingNumber("ABJ-2026-009"), "ABJ-2026-010");
-  assert.equal(nextTrackingNumber("ABJ-2026-999"), "ABJ-2026-1000");
-  assert.equal(nextTrackingNumber(null, 2026), "ABJ-2026-001");
-  assert.equal(nextTrackingNumber("SANS-NUMERO", 2026), "ABJ-2026-001");
+test("the order number takes the destination city, the order year and the running counter", () => {
+  const existing = ["ABJ-2026-268", "DKR-2026-269", "ancien-12", "ABJ-2026-009"];
+  assert.equal(lastTrackingSequence(existing), 269);
+  assert.equal(lastTrackingSequence([]), 0);
+  assert.equal(buildTrackingNumber("Côte d'Ivoire", 2027, lastTrackingSequence(existing) + 1), "ABJ-2027-270");
+  assert.equal(buildTrackingNumber("Sénégal", 2027, 270), "DKR-2027-270");
+  assert.equal(buildTrackingNumber("SENEGAL", 2026, 7), "DKR-2026-007");
+  assert.equal(buildTrackingNumber("", 2026, 1000), "ABJ-2026-1000");
 });
 
 test("standard orders pay per kg at their own rate, luxury orders pay a share of the amount", () => {
@@ -50,6 +52,9 @@ test("valid params are kept, swapped dates are ordered, query omits defaults", (
   assert.equal(p.dateFrom, "2026-03-01");
   assert.equal(buildOrderListQuery(parseOrderListParams({})), "");
   assert.equal(buildOrderListQuery(p), "?page=2&limit=50&status=DELIVERED&dateFrom=2026-03-01&dateTo=2026-03-10");
+  assert.equal(parseOrderListParams({ payment: "carrier" }).payment, "carrier");
+  assert.equal(parseOrderListParams({ payment: "nope" }).payment, undefined);
+  assert.equal(buildOrderListQuery(parseOrderListParams({ payment: "client" })), "?payment=client");
 });
 
 test("page window with ellipsis", () => {

@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Download, Eye, Package, Pencil,
   Plus, Scale, Search, Timer, Trash2, Users, X,
 } from "lucide-react";
-import { adminExportOrdersCsv, deleteOrder } from "@/actions/admin";
+import { adminExportOrdersCsv, deleteOrder, setOrderPayment } from "@/actions/admin";
 import {
   ORDER_SELECTABLE_STATUSES, buildOrderListQuery, formatOrderDateTime, hasActiveOrderFilters,
   type OrderListParams, type OrderSortKey,
@@ -17,7 +17,7 @@ import { ORDER_STATUS_LABELS } from "@/types";
 import type { Order } from "@/types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { OrdersPagination } from "./OrdersPagination";
-import { OrderFormModal, type KgRateOption } from "./OrderFormModal";
+import { OrderFormModal, type CarrierOption, type KgRateOption } from "./OrderFormModal";
 import { OrderTrackingModal } from "./OrderTrackingModal";
 import { OrderWeightModal } from "./OrderWeightModal";
 
@@ -31,9 +31,12 @@ export interface OrdersAdminProps {
   weightRate: number;
   kgRates: KgRateOption[];
   luxePercent: number | null;
-  nextTrackingNumber: string;
+  nextSequence: number;
+  carriers: CarrierOption[];
   canManage: boolean;
 }
+
+type PaymentField = "clientPaid" | "carrierPaid";
 
 /** "Luxe · 10 %" or "15 000 F/kg", shown under the tracking number. */
 function pricingLabel(order: Order) {
@@ -55,7 +58,7 @@ const COLUMNS: { key: OrderSortKey; label: string; align?: "right" }[] = [
 ];
 
 export function OrdersAdmin({
-  orders, params, total, totalPages, stats, destinations, weightRate, kgRates, luxePercent, nextTrackingNumber, canManage,
+  orders, params, total, totalPages, stats, destinations, weightRate, kgRates, luxePercent, nextSequence, carriers, canManage,
 }: OrdersAdminProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -68,11 +71,13 @@ export function OrdersAdmin({
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [paying, setPaying] = useState<string | null>(null);
 
   // Draft filters are applied only on "Rechercher"; the search box applies itself (debounced).
   const [draft, setDraft] = useState({
     status: params.status ?? "",
     destination: params.destination ?? "",
+    payment: params.payment ?? "",
     dateFrom: params.dateFrom ?? "",
     dateTo: params.dateTo ?? "",
   });
@@ -80,13 +85,14 @@ export function OrdersAdmin({
   const lastPushedSearch = useRef(params.search);
 
   // Keep the draft filters in sync when the URL changes from outside (back/forward, reset).
-  const filtersKey = [params.status, params.destination, params.dateFrom, params.dateTo].join("|");
+  const filtersKey = [params.status, params.destination, params.payment, params.dateFrom, params.dateTo].join("|");
   const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey);
   if (filtersKey !== prevFiltersKey) {
     setPrevFiltersKey(filtersKey);
     setDraft({
       status: params.status ?? "",
       destination: params.destination ?? "",
+      payment: params.payment ?? "",
       dateFrom: params.dateFrom ?? "",
       dateTo: params.dateTo ?? "",
     });
@@ -122,6 +128,7 @@ export function OrdersAdmin({
       search: search.trim(),
       status: (draft.status || undefined) as OrderListParams["status"],
       destination: draft.destination || undefined,
+      payment: (draft.payment || undefined) as OrderListParams["payment"],
       dateFrom: draft.dateFrom || undefined,
       dateTo: draft.dateTo || undefined,
     });
@@ -130,9 +137,50 @@ export function OrdersAdmin({
   function resetFilters() {
     setSearch("");
     lastPushedSearch.current = "";
-    setDraft({ status: "", destination: "", dateFrom: "", dateTo: "" });
-    navigate({ page: 1, search: "", status: undefined, destination: undefined, dateFrom: undefined, dateTo: undefined });
+    setDraft({ status: "", destination: "", payment: "", dateFrom: "", dateTo: "" });
+    navigate({ page: 1, search: "", status: undefined, destination: undefined, payment: undefined, dateFrom: undefined, dateTo: undefined });
   }
+
+  async function togglePayment(order: Order, field: PaymentField) {
+    setPaying(order.id);
+    try {
+      const result = await setOrderPayment(order.id, field, !order[field]);
+      if (result.success) refresh();
+      else toast.error(result.error || "Mise à jour impossible");
+    } catch {
+      toast.error("Mise à jour impossible");
+    } finally {
+      setPaying(null);
+    }
+  }
+
+  /** "Client : payé" badge; a button that flips it for managers. Text, not only colour, carries the state. */
+  function paymentBadge(order: Order, field: PaymentField) {
+    const paid = order[field];
+    const who = field === "clientPaid" ? "Client" : "Transporteur";
+    const text = `${who} : ${paid ? "payé" : "non payé"}`;
+    const tone = `inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${paid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`;
+    if (!canManage) return <span className={tone}>{text}</span>;
+    return (
+      <button
+        type="button"
+        onClick={() => togglePayment(order, field)}
+        disabled={paying === order.id}
+        title={`Marquer ${paid ? "non payé" : "payé"}`}
+        aria-label={`${text} (commande ${order.trackingNumber}) — marquer ${paid ? "non payé" : "payé"}`}
+        className={`${tone} hover:ring-1 hover:ring-current disabled:opacity-50`}
+      >
+        {text}
+      </button>
+    );
+  }
+
+  const payments = (order: Order) => (
+    <div className="flex flex-col items-start gap-1">
+      {paymentBadge(order, "clientPaid")}
+      {order.carrierId && paymentBadge(order, "carrierPaid")}
+    </div>
+  );
 
   function toggleSort(key: OrderSortKey) {
     const order = params.sort === key ? (params.order === "asc" ? "desc" : "asc") : key === "createdAt" ? "desc" : "asc";
@@ -267,7 +315,7 @@ export function OrdersAdmin({
       {/* Filters */}
       <form
         onSubmit={(e) => { e.preventDefault(); applyFilters(); }}
-        className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
+        className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-7"
       >
         <label className="text-xs font-semibold text-gray-500">
           Statut
@@ -281,6 +329,14 @@ export function OrdersAdmin({
           <select value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })} className={`${field} mt-1 font-normal`}>
             <option value="">Toutes les destinations</option>
             {destinations.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-gray-500">
+          Paiement
+          <select value={draft.payment} onChange={(e) => setDraft({ ...draft, payment: e.target.value })} className={`${field} mt-1 font-normal`}>
+            <option value="">Tous</option>
+            <option value="client">Client non payé</option>
+            <option value="carrier">Transporteur non payé</option>
           </select>
         </label>
         <label className="text-xs font-semibold text-gray-500">
@@ -329,6 +385,7 @@ export function OrdersAdmin({
                     </th>
                   );
                 })}
+                <th className="px-4 py-3 text-left font-semibold text-gray-500">Paiement</th>
                 <th className="px-4 py-3 text-right font-semibold text-gray-500">Actions</th>
               </tr>
             </thead>
@@ -336,7 +393,7 @@ export function OrdersAdmin({
               {isPending
                 ? Array.from({ length: Math.min(params.limit, 10) }, (_, i) => (
                     <tr key={i} className="border-b border-gray-50">
-                      <td colSpan={7} className="px-4 py-4"><div className="h-6 animate-pulse rounded bg-gray-100" /></td>
+                      <td colSpan={8} className="px-4 py-4"><div className="h-6 animate-pulse rounded bg-gray-100" /></td>
                     </tr>
                   ))
                 : orders.map((order) => {
@@ -353,6 +410,7 @@ export function OrdersAdmin({
                         </td>
                         <td className="px-4 py-3 text-gray-700">
                           <span className="mr-1.5" aria-hidden>{countryFlag(order.destinationCountry)}</span>{order.destinationCity}
+                          {order.carrier && <p className="text-xs text-gray-400">Transporteur : {order.carrier.name}</p>}
                         </td>
                         <td className="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
                         <td className="px-4 py-3 text-gray-700">
@@ -361,6 +419,7 @@ export function OrdersAdmin({
                         <td className="px-4 py-3 text-right font-semibold text-gray-900">
                           {order.amount != null ? `${nf.format(order.amount)} FCFA` : <span className="font-normal text-gray-300">—</span>}
                         </td>
+                        <td className="px-4 py-3">{payments(order)}</td>
                         <td className="px-4 py-3">{actions(order)}</td>
                       </tr>
                     );
@@ -387,6 +446,8 @@ export function OrdersAdmin({
                       <span><span aria-hidden>{countryFlag(order.destinationCountry)}</span> {order.destinationCity}</span>
                       <span>{date} · {time}</span>
                     </div>
+                    {order.carrier && <p className="mt-1 text-xs text-gray-400">Transporteur : {order.carrier.name}</p>}
+                    <div className="mt-2">{payments(order)}</div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className="font-semibold text-gray-900">{order.amount != null ? `${nf.format(order.amount)} FCFA` : "—"}</span>
                       {actions(order)}
@@ -426,7 +487,8 @@ export function OrdersAdmin({
           editing={editing}
           kgRates={kgRates}
           luxePercent={luxePercent}
-          nextTrackingNumber={nextTrackingNumber}
+          carriers={carriers}
+          nextSequence={nextSequence}
           onClose={() => setShowForm(false)}
           onSaved={() => { setShowForm(false); refresh(); }}
         />

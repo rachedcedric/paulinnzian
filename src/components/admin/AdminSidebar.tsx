@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 import {
   LayoutDashboard, Package, Store, DollarSign, Star, HelpCircle,
   MessageSquare, Settings, LogOut, X, Users,
-  UserCog, BarChart3, Tag,
+  UserCog, BarChart3, Tag, Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/commandes", label: "Commandes", icon: Package },
   { href: "/admin/clients", label: "Clients", icon: Users },
+  { href: "/admin/transporteurs", label: "Transporteurs", icon: Truck },
   { href: "/admin/statistiques", label: "Statistiques", icon: BarChart3 },
   { href: "/admin/boutiques", label: "Boutiques", icon: Store },
   { href: "/admin/promos", label: "Promos", icon: Tag },

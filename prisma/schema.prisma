@@ -28,6 +28,11 @@ enum ArticleType {
   LUXE
 }
 
+enum CarrierType {
+  COMPANY
+  PERSON
+}
+
 enum PricingType {
   PER_KG
   PERCENTAGE
@@ -121,12 +126,34 @@ model Order {
   internalNotes      String?         @db.Text
   status             OrderStatus     @default(PURCHASED)
   orderDate          DateTime        @default(now())
+  // Restrict: a carrier that shipped orders is deactivated, never deleted, so the history keeps its name.
+  carrierId          String?
+  carrier            Carrier?        @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  clientPaid         Boolean         @default(false)
+  carrierPaid        Boolean         @default(false)
   trackingEvents     TrackingEvent[]
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
   @@index([weightAddedAt])
+  @@index([carrierId])
   @@map("orders")
+}
+
+model Carrier {
+  id            String      @id @default(cuid())
+  name          String      @db.VarChar(100)
+  type          CarrierType @default(COMPANY)
+  phone         String?     @db.VarChar(30)
+  servesAbidjan Boolean     @default(true)
+  servesDakar   Boolean     @default(false)
+  notes         String?     @db.Text
+  isActive      Boolean     @default(true)
+  orders        Order[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@map("carriers")
 }
 
 model Client {

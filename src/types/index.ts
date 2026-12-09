@@ -62,9 +62,32 @@ export interface Order {
   internalNotes: string | null;
   status: OrderStatus;
   orderDate: Date;
+  carrierId: string | null;
+  carrier?: { name: string } | null;
+  clientPaid: boolean;
+  carrierPaid: boolean;
   trackingEvents: TrackingEvent[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type CarrierType = "COMPANY" | "PERSON";
+
+export const CARRIER_TYPE_LABELS: Record<CarrierType, string> = {
+  COMPANY: "Entreprise",
+  PERSON: "Particulier",
+};
+
+export interface Carrier {
+  id: string;
+  name: string;
+  type: CarrierType;
+  phone: string | null;
+  servesAbidjan: boolean;
+  servesDakar: boolean;
+  notes: string | null;
+  isActive: boolean;
+  _count: { orders: number };
 }
 
 export interface TrackingEvent {

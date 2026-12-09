@@ -28,12 +28,22 @@ export const ORDER_FORM_STATUSES = [
 /** Statuses offered everywhere else (list filter, tracking events): the same steps plus "Annulé". */
 export const ORDER_SELECTABLE_STATUSES = [...ORDER_FORM_STATUSES, "CANCELLED"] as const satisfies readonly OrderStatus[];
 
-/** ABJ-2026-252 → ABJ-2026-253: same prefix and zero padding as the previous order. */
-export function nextTrackingNumber(last: string | null | undefined, year = new Date().getFullYear()): string {
-  const match = last?.trim().match(/^(.*?)(\d{1,15})$/);
-  if (!match) return `ABJ-${year}-001`;
-  const [, prefix, digits] = match;
-  return `${prefix}${String(Number(digits) + 1).padStart(digits.length, "0")}`;
+/** DKR for an order shipped to Senegal (Dakar), ABJ for every other one (Abidjan). */
+export function trackingPrefix(country: string): "ABJ" | "DKR" {
+  return country.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().includes("senegal") ? "DKR" : "ABJ";
+}
+
+/** Highest counter among numbers shaped ABJ-2026-253; the counter never restarts, whatever the year or city. */
+export function lastTrackingSequence(trackingNumbers: string[]): number {
+  return trackingNumbers.reduce((max, number) => {
+    const match = number.trim().match(/^[A-Z]{3}-\d{4}-(\d{1,9})$/i);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+}
+
+/** ABJ-2027-270: city of the destination country, year of the order, then the running counter. */
+export function buildTrackingNumber(country: string, year: number, sequence: number): string {
+  return `${trackingPrefix(country)}-${year}-${String(sequence).padStart(3, "0")}`;
 }
 
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
@@ -53,6 +63,8 @@ export type OrderSortKey = (typeof ORDER_SORT_KEYS)[number];
 export const ORDER_EXPORT_MAX_ROWS = 5_000;
 export const ORDERS_TIMEZONE = "Europe/Paris";
 
+export const ORDER_PAYMENT_FILTERS = ["client", "carrier"] as const;
+
 export interface OrderListParams {
   page: number;
   limit: PageSize;
@@ -63,6 +75,8 @@ export interface OrderListParams {
   dateFrom?: string;
   dateTo?: string;
   search: string;
+  // "client": the customer has not paid yet; "carrier": the carrier has not been paid yet.
+  payment?: (typeof ORDER_PAYMENT_FILTERS)[number];
 }
 
 function isValidDateString(value: string) {
@@ -85,6 +99,7 @@ const paramsSchema = z.object({
   dateFrom: z.string().refine(isValidDateString).optional().catch(undefined),
   dateTo: z.string().refine(isValidDateString).optional().catch(undefined),
   search: z.string().trim().max(100).catch(""),
+  payment: z.enum(ORDER_PAYMENT_FILTERS).optional().catch(undefined),
 });
 
 function first(value: unknown): string | number | undefined {
@@ -104,6 +119,7 @@ export function parseOrderListParams(raw: Record<string, unknown> = {}): OrderLi
     dateFrom: first(raw.dateFrom),
     dateTo: first(raw.dateTo),
     search: first(raw.search),
+    payment: first(raw.payment),
   });
 
   let { dateFrom, dateTo } = parsed;
@@ -131,12 +147,13 @@ export function buildOrderListQuery(params: OrderListParams): string {
   if (params.dateFrom) query.set("dateFrom", params.dateFrom);
   if (params.dateTo) query.set("dateTo", params.dateTo);
   if (params.search) query.set("search", params.search);
+  if (params.payment) query.set("payment", params.payment);
   const qs = query.toString();
   return qs ? `?${qs}` : "";
 }
 
 export function hasActiveOrderFilters(params: OrderListParams) {
-  return Boolean(params.search || params.status || params.destination || params.dateFrom || params.dateTo);
+  return Boolean(params.search || params.status || params.destination || params.dateFrom || params.dateTo || params.payment);
 }
 
 export type PageItem = number | "ellipsis-start" | "ellipsis-end";
