@@ -8,7 +8,7 @@ import type { Store } from "@/types";
 import { STORE_CATEGORIES } from "@/types";
 import { PartnerStores } from "@/components/home/PartnerStores";
 
-export function StoresClient({ initialStores }: { initialStores: Store[] }) {
+export function StoresClient({ initialStores, partnerNotice }: { initialStores: Store[]; partnerNotice: string }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Tous");
 
@@ -36,7 +36,7 @@ export function StoresClient({ initialStores }: { initialStores: Store[] }) {
         </div>
       </div>
 
-      <PartnerStores stores={initialStores} />
+      <PartnerStores stores={initialStores} notice={partnerNotice} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Search */}

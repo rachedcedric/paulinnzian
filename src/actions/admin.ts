@@ -49,6 +49,7 @@ const SITE_SETTING_KEYS = new Set([
   "announcement_enabled", "announcement_text", "announcement_link", "announcement_date",
   "hero_eyebrow", "hero_title_before", "hero_title_highlight", "hero_title_after",
   "hero_tagline", "hero_subtitle_text", "hero_cta_primary", "hero_cta_secondary", "hero_image",
+  "partner_stores_notice", "promo_notice",
 ]);
 const MARKETING_KEYS: ReadonlySet<string> = new Set(MARKETING_SETTING_KEYS);
 const SETTING_URL_HOSTS: Record<string, readonly string[]> = {

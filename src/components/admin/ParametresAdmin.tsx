@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { ImageIcon, Megaphone, Save } from "lucide-react";
+import { ImageIcon, Info, Megaphone, Save } from "lucide-react";
 import { updateSiteSettings } from "@/actions/admin";
+import { PARTNER_STORES_NOTICE, PROMO_NOTICE } from "@/lib/affiliate-notices";
 
 const generalFields = [
   { key: "site_name", label: "Nom commercial" },
@@ -232,6 +233,65 @@ export function ParametresAdmin({ initialSettings }: { initialSettings: Record<s
               placeholder="/devis-achat"
               className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#D99A12] focus:outline-none"
             />
+          </div>
+        </div>
+
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="mt-6 flex items-center gap-2 bg-[#D99A12] hover:bg-[#C8912D] disabled:opacity-50 text-white font-bold px-6 py-3 rounded-xl transition-all"
+        >
+          <Save className="w-5 h-5" />
+          {saving ? "Enregistrement..." : "Enregistrer"}
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm p-6 max-w-2xl mb-6">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-10 h-10 rounded-xl bg-[#D99A12]/10 text-[#D99A12] flex items-center justify-center">
+            <Info className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="font-black text-black">Mentions liens affiliés</h2>
+            <p className="text-xs text-gray-500">
+              Textes affichés près des liens Temu et SHEIN. Un champ laissé vide reprend le texte par défaut.
+            </p>
+          </div>
+        </div>
+
+        {/* Prefilled with the current text (?? keeps an emptied field empty while typing). */}
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="partner_stores_notice" className="block text-sm font-semibold text-black mb-1">
+              Sous les cartes Temu et SHEIN (accueil et page Boutiques)
+            </label>
+            <textarea
+              id="partner_stores_notice"
+              rows={2}
+              maxLength={1000}
+              value={settings.partner_stores_notice ?? PARTNER_STORES_NOTICE}
+              placeholder={PARTNER_STORES_NOTICE}
+              onChange={(e) => setSettings((prev) => ({ ...prev, partner_stores_notice: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#D99A12] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="promo_notice" className="block text-sm font-semibold text-black mb-1">
+              En haut des pages promos (Promos Temu, Promos SHEIN…)
+            </label>
+            <textarea
+              id="promo_notice"
+              rows={3}
+              maxLength={1000}
+              value={settings.promo_notice ?? PROMO_NOTICE}
+              placeholder={PROMO_NOTICE}
+              onChange={(e) => setSettings((prev) => ({ ...prev, promo_notice: e.target.value }))}
+              aria-describedby="promo_notice_hint"
+              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#D99A12] focus:outline-none"
+            />
+            <p id="promo_notice_hint" className="mt-1 text-xs text-gray-500">
+              {"{boutique}"} est remplacé par le nom de la boutique de la page, par exemple TEMU FRANCE ou SHEIN FRANCE.
+            </p>
           </div>
         </div>
 

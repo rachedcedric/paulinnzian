@@ -7,18 +7,20 @@ import { StoresBand } from "@/components/home/StoresBand";
 import { TestimonialsSection } from "@/components/home/TestimonialsSection";
 import { FAQSection } from "@/components/home/FAQSection";
 import { ContactSection } from "@/components/home/ContactSection";
-import { getTestimonials, getFAQs, getStores, getShippingRates } from "@/actions/public";
+import { getTestimonials, getFAQs, getStores, getShippingRates, getSiteSettings } from "@/actions/public";
+import { PARTNER_STORES_NOTICE, noticeText } from "@/lib/affiliate-notices";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
-  const [testimonials, faqs, stores, shippingRates] = await Promise.all([
+  const [testimonials, faqs, stores, shippingRates, settings] = await Promise.all([
     getTestimonials(),
     getFAQs(),
     getStores(),
     getShippingRates(),
+    getSiteSettings(),
   ]);
 
   // Cheapest per-kg tariff from Admin → Tarifs, quoted in the hero receipt and the price ticket.
@@ -32,7 +34,7 @@ export default async function HomePage() {
       <HeroSection perKgRate={perKgRate} />
       <SavingsSection shippingRates={shippingRates} perKgRate={perKgRate} />
       <HowToOrderSection />
-      <PartnerStores stores={stores} />
+      <PartnerStores stores={stores} notice={noticeText(settings.partner_stores_notice, PARTNER_STORES_NOTICE)} />
       <StoresBand stores={stores} />
       <TestimonialsSection testimonials={testimonials} />
       <FAQSection faqs={faqs} />
