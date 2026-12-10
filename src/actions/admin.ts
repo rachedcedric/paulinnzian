@@ -1090,7 +1090,7 @@ export async function adminGetSiteStats(days: number) {
     prisma.siteEvent.groupBy({ by: ["device"], where: { ...inPeriod, type: "visit" }, _count: { _all: true } }),
     prisma.siteEvent.groupBy({
       by: ["utmCampaign", "type", "target"],
-      where: { ...inPeriod, utmCampaign: { not: null }, type: { in: ["visit", "click"] } },
+      where: { ...inPeriod, utmCampaign: { not: null }, type: { in: ["visit", "click", "devis", "contact"] } },
       _count: { _all: true },
     }),
     prisma.siteEvent.groupBy({
@@ -1117,10 +1117,12 @@ export async function adminGetSiteStats(days: number) {
     clickRows.filter((row) => !isWhatsAppHost(row.target)).map((row) => ({ key: row.target, count: row._count._all })),
   );
 
-  const campaigns = new Map<string, { visits: number; whatsapp: number }>();
+  const campaigns = new Map<string, { visits: number; whatsapp: number; devis: number; contact: number }>();
   for (const row of campaignRows) {
-    const entry = campaigns.get(row.utmCampaign ?? "") ?? { visits: 0, whatsapp: 0 };
+    const entry = campaigns.get(row.utmCampaign ?? "") ?? { visits: 0, whatsapp: 0, devis: 0, contact: 0 };
     if (row.type === "visit") entry.visits += row._count._all;
+    else if (row.type === "devis") entry.devis += row._count._all;
+    else if (row.type === "contact") entry.contact += row._count._all;
     else if (isWhatsAppHost(row.target)) entry.whatsapp += row._count._all;
     campaigns.set(row.utmCampaign ?? "", entry);
   }

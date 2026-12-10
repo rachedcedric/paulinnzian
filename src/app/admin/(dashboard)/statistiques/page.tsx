@@ -120,24 +120,35 @@ export default async function AdminStatsPage({ searchParams }: { searchParams: P
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Campagnes (liens suivis)">
           {stats.campaigns.length === 0 ? <Empty /> : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase text-gray-500">
-                  <th className="pb-2 font-semibold">Campagne</th>
-                  <th className="pb-2 font-semibold">Visites</th>
-                  <th className="pb-2 font-semibold">Clics WhatsApp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {stats.campaigns.map((campaign) => (
-                  <tr key={campaign.name}>
-                    <td className="py-2 font-semibold text-gray-900">{campaign.name}</td>
-                    <td className="py-2">{nf.format(campaign.visits)}</td>
-                    <td className="py-2">{nf.format(campaign.whatsapp)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs uppercase text-gray-500">
+                      <th className="pb-2 pr-3 font-semibold">Campagne</th>
+                      <th className="pb-2 pr-3 font-semibold">Visites</th>
+                      <th className="pb-2 pr-3 font-semibold">Clics WhatsApp</th>
+                      <th className="pb-2 pr-3 font-semibold">Devis</th>
+                      <th className="pb-2 pr-3 font-semibold">Formulaires</th>
+                      <th className="pb-2 font-semibold">Taux</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {stats.campaigns.map((campaign) => (
+                      <tr key={campaign.name}>
+                        <td className="py-2 pr-3 font-semibold text-gray-900">{campaign.name}</td>
+                        <td className="py-2 pr-3">{nf.format(campaign.visits)}</td>
+                        <td className="py-2 pr-3">{nf.format(campaign.whatsapp)}</td>
+                        <td className="py-2 pr-3">{nf.format(campaign.devis)}</td>
+                        <td className="py-2 pr-3">{nf.format(campaign.contact)}</td>
+                        <td className="py-2">{rate(campaign.whatsapp, campaign.visits)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-4 text-xs text-gray-500">Les clics du bouton du devis comptent aussi dans Clics WhatsApp.</p>
+            </>
           )}
         </Card>
 
