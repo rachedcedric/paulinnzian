@@ -10,7 +10,7 @@ export function sha256(value: string) {
 }
 
 function plain(value: string) {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 export function countryCode(destinationCountry: string | null | undefined): CountryCode | null {

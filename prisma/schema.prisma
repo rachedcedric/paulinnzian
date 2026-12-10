@@ -131,6 +131,8 @@ model Order {
   carrier            Carrier?        @relation(fields: [carrierId], references: [id], onDelete: Restrict)
   clientPaid         Boolean         @default(false)
   carrierPaid        Boolean         @default(false)
+  // When the purchase went to Meta/TikTok: set once, so an order is never reported twice.
+  purchaseSentAt     DateTime?
   trackingEvents     TrackingEvent[]
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
@@ -259,6 +261,31 @@ model SiteEvent {
   @@index([createdAt])
   @@index([type, createdAt])
   @@map("site_events")
+}
+
+// Ad-platform API tokens. Never in site_settings: the public getSiteSettings() action returns that whole table.
+model IntegrationSecret {
+  key       String   @id @db.VarChar(50)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("integration_secrets")
+}
+
+// One row per send to Meta or TikTok. No personal data: no phone, no email, no IP.
+model MarketingEvent {
+  id         String   @id @default(cuid())
+  platform   String   @db.VarChar(10) // meta | tiktok
+  action     String   @db.VarChar(10) // whatsapp | devis | contact | purchase | test
+  origin     String   @db.VarChar(10) // visitor | admin | test
+  status     String   @db.VarChar(10) // sent | rejected | error
+  httpStatus Int?
+  error      String?  @db.VarChar(300)
+  orderRef   String?  @db.VarChar(100) // tracking number, for a purchase
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("marketing_events")
 }
 
 model PromoProduct {
