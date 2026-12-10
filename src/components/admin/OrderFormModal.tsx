@@ -202,11 +202,9 @@ export function OrderFormModal({ editing, kgRates, luxePercent, carriers, nextSe
             <div><label className="block text-xs font-semibold mb-1">Numéro commande boutique</label>
               <input {...register("storeOrderNumber")} className={input} /></div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div><label className="block text-xs font-semibold mb-1">Date de commande</label>
               <input {...register("orderDate")} type="date" className={input} /></div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="block text-xs font-semibold mb-1">Montant (FCFA)</label>
               <input {...register("amount")} type="number" className={input} /></div>
             <div><label className="block text-xs font-semibold mb-1">Nb colis</label>

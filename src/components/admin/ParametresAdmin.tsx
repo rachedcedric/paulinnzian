@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, ImageIcon, Megaphone, Save, X } from "lucide-react";
+import { BarChart3, ImageIcon, Megaphone, Save } from "lucide-react";
 import { updateSiteSettings } from "@/actions/admin";
 
 const generalFields = [
@@ -31,26 +31,6 @@ const trackingFields = [
 export function ParametresAdmin({ initialSettings }: { initialSettings: Record<string, string> }) {
   const [settings, setSettings] = useState(initialSettings);
   const [saving, setSaving] = useState(false);
-
-  function handleHeroImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Veuillez sélectionner une image valide");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("L'image ne doit pas dépasser 5MB");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setSettings((prev) => ({ ...prev, hero_image: reader.result as string }));
-    };
-    reader.readAsDataURL(file);
-  }
 
   async function handleSave() {
     setSaving(true);
@@ -110,36 +90,11 @@ export function ParametresAdmin({ initialSettings }: { initialSettings: Record<s
           </div>
           <div>
             <h2 className="font-black text-black">Section Hero (page d&apos;accueil)</h2>
-            <p className="text-xs text-gray-500">Texte et image affichés en haut de la page d&apos;accueil.</p>
+            <p className="text-xs text-gray-500">Texte affiché en haut de la page d&apos;accueil.</p>
           </div>
         </div>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-black mb-1">Image</label>
-            <p className="text-xs text-gray-400 mb-2">
-              Laissez vide pour garder l&apos;illustration Paris par défaut.
-            </p>
-            {settings.hero_image && (
-              <div className="relative mb-3 w-full max-w-sm aspect-[16/10] rounded-xl overflow-hidden border border-gray-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={settings.hero_image} alt="" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setSettings((prev) => ({ ...prev, hero_image: "" }))}
-                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-            <label className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-[#D99A12] hover:bg-[#D99A12]/10 transition-colors text-sm font-semibold text-gray-600">
-              <ImageIcon className="w-4 h-4" />
-              {settings.hero_image ? "Changer l'image" : "Importer une image"}
-              <input type="file" accept="image/*" onChange={handleHeroImageChange} className="hidden" />
-            </label>
-          </div>
-
           <div>
             <label className="block text-sm font-semibold text-black mb-1">Accroche (au-dessus du titre)</label>
             <input
