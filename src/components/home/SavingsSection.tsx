@@ -45,7 +45,10 @@ export function SavingsSection({
         </div>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-14">
-          <PriceTicket perKgRate={perKgRate} />
+          {/* Shorter than the right column: on wide screens it follows the scroll instead of leaving a gap below. */}
+          <div className="lg:sticky lg:top-32">
+            <PriceTicket perKgRate={perKgRate} />
+          </div>
 
           <div className="space-y-10">
             <div className="overflow-hidden rounded-3xl ring-1 ring-black/10">

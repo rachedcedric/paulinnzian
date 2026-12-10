@@ -14,7 +14,7 @@ export function PartnerStores({ stores }: { stores: Store[] }) {
 
   return (
     <section aria-labelledby="partner-stores-title" className="bg-cream py-12 sm:py-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-gold-deep mb-2">
           Boutiques partenaires · France
         </p>

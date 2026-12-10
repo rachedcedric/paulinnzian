@@ -31,7 +31,7 @@ export default async function StorePromosPage({ params }: Props) {
   const whatsapp = settings.whatsapp_link || "https://wa.me/33637036839";
 
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       <header className="bg-black px-4 py-14 text-white">
         <div className="mx-auto max-w-7xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#D99A12]">Bons plans sélectionnés</p>

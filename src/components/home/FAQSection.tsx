@@ -7,7 +7,8 @@ export function FAQSection({ faqs }: { faqs: FAQ[] }) {
   if (faqs.length === 0) return null;
 
   return (
-    <section aria-labelledby="faq-title" className="bg-white py-16 sm:py-20">
+    // Without published reviews, the stores band (white) comes right before: keep one padding between them, not two.
+    <section aria-labelledby="faq-title" className="bg-white py-16 sm:py-20 [.bg-white+&]:pt-0">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-8">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-deep sm:text-sm">Questions fréquentes</p>

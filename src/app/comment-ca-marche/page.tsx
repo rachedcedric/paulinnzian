@@ -68,7 +68,7 @@ export default async function CommentCaMarchePage() {
   const whatsappUrl = settings.whatsapp_link || "https://wa.me/33637036839";
   const storeRequestUrl = `${whatsappUrl}${whatsappUrl.includes("?") ? "&" : "?"}text=${encodeURIComponent("Bonjour Paulin, je souhaite effectuer un achat directement en magasin.")}`;
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-4xl mx-auto text-center">
@@ -83,7 +83,8 @@ export default async function CommentCaMarchePage() {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
         {/* Steps */}
-        <div className="space-y-4">
+        {/* Two columns on wide screens (1-4 left, 5-8 right) so the right half is not left empty. */}
+        <div className="space-y-4 lg:grid lg:grid-flow-col lg:grid-rows-4 lg:gap-x-12 lg:space-y-0">
           {steps.map((step, i) => (
             <div
               key={step.number}
@@ -93,7 +94,9 @@ export default async function CommentCaMarchePage() {
                 <div className="w-14 h-14 bg-black rounded-2xl flex items-center justify-center flex-shrink-0">
                   <step.icon className="w-6 h-6 text-[#D99A12]" />
                 </div>
-                {i < steps.length - 1 && <div className="w-0.5 h-6 bg-gray-200 my-2" />}
+                {i < steps.length - 1 && (
+                  <div className={`w-0.5 h-6 bg-gray-200 my-2 ${i === steps.length / 2 - 1 ? "lg:hidden" : ""}`} />
+                )}
               </div>
               <div className="pt-2 pb-6">
                 <div className="flex items-center gap-3 mb-1">

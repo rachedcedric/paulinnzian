@@ -21,7 +21,7 @@ export function StoresClient({ initialStores }: { initialStores: Store[] }) {
   }, [initialStores, search, category]);
 
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-7xl mx-auto text-center">
@@ -115,8 +115,9 @@ export function StoresClient({ initialStores }: { initialStores: Store[] }) {
                 <p className="font-bold text-sm text-black group-hover:text-white transition-colors mb-1">
                   {store.name}
                 </p>
-                <span className="text-xs text-gray-400 group-hover:text-gray-300 mb-3">{store.category}</span>
-                <div className="flex items-center gap-1 text-xs text-[#D99A12] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="text-xs text-gray-500 group-hover:text-gray-300 mb-3">{store.category}</span>
+                {/* Always shown: a hover-only label left an empty strip at the bottom of every card on phones. */}
+                <div className="mt-auto flex items-center gap-1 text-xs font-semibold text-gold-deep transition-colors group-hover:text-gold">
                   <ExternalLink className="w-3 h-3" />
                   Ouvrir
                 </div>

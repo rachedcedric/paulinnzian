@@ -67,7 +67,7 @@ export function DevisClient() {
   ].join("\n");
 
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-7xl mx-auto text-center">
@@ -105,10 +105,11 @@ export function DevisClient() {
                   animate={{ opacity: 1, y: 0 }}
                   className="bg-white rounded-2xl p-4 sm:p-5 border border-transparent focus-within:border-[#D99A12] transition-colors"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-[1.3fr_0.9fr_1fr_1fr_auto] gap-3 md:items-end">
+                  {/* Rows shared by every field (label, input, error): a label on two lines no longer shifts its neighbours. */}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.3fr_0.9fr_1fr_1fr_auto] md:grid-rows-[auto_auto_auto] md:gap-y-0">
                     {/* Boutique */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <div className="md:row-span-3 md:grid md:grid-rows-subgrid">
+                      <label className="block self-end text-xs font-semibold text-gray-500 mb-1.5">
                         Boutique / Site
                       </label>
                       <input
@@ -119,18 +120,18 @@ export function DevisClient() {
                     </div>
 
                     {/* Devise (verrouillée EUR) */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <div className="md:row-span-3 md:grid md:grid-rows-subgrid">
+                      <label className="block self-end text-xs font-semibold text-gray-500 mb-1.5">
                         Devise
                       </label>
-                      <div className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-600 font-semibold text-sm">
+                      <div className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-600 font-semibold text-sm leading-6">
                         EUR (€)
                       </div>
                     </div>
 
                     {/* Montant panier */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <div className="md:row-span-3 md:grid md:grid-rows-subgrid">
+                      <label className="block self-end text-xs font-semibold text-gray-500 mb-1.5">
                         Montant du panier
                       </label>
                       <input
@@ -148,8 +149,8 @@ export function DevisClient() {
                     </div>
 
                     {/* Frais de livraison */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <div className="md:row-span-3 md:grid md:grid-rows-subgrid">
+                      <label className="block self-end text-xs font-semibold text-gray-500 mb-1.5">
                         Frais de livraison <span className="font-normal text-gray-400">(facultatif)</span>
                       </label>
                       <input
@@ -167,7 +168,7 @@ export function DevisClient() {
                     </div>
 
                     {/* Supprimer */}
-                    <div className="flex md:justify-center">
+                    <div className="flex md:col-start-5 md:row-start-2 md:items-center md:justify-center">
                       <button
                         type="button"
                         onClick={() => remove(index)}

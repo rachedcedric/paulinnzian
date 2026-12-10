@@ -14,7 +14,7 @@ export function PricingClient({
 }) {
   const { whatsappUrl } = useSiteConfig();
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-7xl mx-auto text-center">
@@ -53,7 +53,7 @@ export function PricingClient({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
-                  className={`rounded-2xl p-7 relative overflow-hidden ${
+                  className={`rounded-2xl p-7 relative overflow-hidden flex flex-col ${
                     i === 0 ? "bg-black text-white" : "bg-[#F5F5F5]"
                   }`}
                 >
@@ -86,7 +86,7 @@ export function PricingClient({
                     </p>
                   )}
                   {rate.estimatedDelivery && (
-                    <div className={`text-xs font-semibold flex items-center gap-1 ${i === 1 ? "text-[#25D366]" : "text-gray-600"}`}>
+                    <div className={`mt-auto text-xs font-semibold flex items-center gap-1 ${i === 0 ? "text-gray-300" : i === 1 ? "text-[#25D366]" : "text-gray-600"}`}>
                       <Zap className="w-3 h-3" />
                       {rate.estimatedDelivery}
                     </div>

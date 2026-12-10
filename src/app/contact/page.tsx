@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "@/components/ui/ContactForm";
+import { CommunityLinks } from "@/components/layout/CommunityLinks";
 import { getSiteSettings } from "@/actions/public";
 
 export const revalidate = 300;
@@ -15,7 +16,7 @@ export default async function ContactPage() {
   const settings = await getSiteSettings();
   const whatsappUrl = settings.whatsapp_link || "https://wa.me/33637036839";
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-4xl mx-auto text-center">
@@ -31,7 +32,8 @@ export default async function ContactPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid lg:grid-cols-2 gap-10">
           {/* Contact Info Card */}
-          <div className="bg-black rounded-3xl p-8 lg:p-10 text-white">
+          {/* Column layout: the buttons sit at the bottom, level with the form's "Envoyer". */}
+          <div className="bg-black rounded-3xl p-8 lg:p-10 text-white flex flex-col">
             <div className="mb-8">
               <h2 className="text-2xl font-black text-white mb-1">{settings.site_name || "Paulin N'ZIAN"}</h2>
               <p className="text-[#D99A12] font-semibold">Personal Shopper</p>
@@ -84,7 +86,7 @@ export default async function ContactPage() {
               </div>
             </div>
 
-            <div className="mt-8 space-y-3">
+            <div className="mt-auto space-y-3 pt-8">
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -94,6 +96,7 @@ export default async function ContactPage() {
                 <MessageCircle className="w-5 h-5" />
                 CONTACTER SUR WHATSAPP
               </a>
+              <CommunityLinks className="sm:flex-row lg:flex-col" />
             </div>
           </div>
 

@@ -16,7 +16,7 @@ export default async function PromosPage() {
   const stores = await getPromoStores();
 
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       <header className="bg-black px-4 py-14 text-white">
         <div className="mx-auto max-w-7xl text-center">
           <h1 className="text-4xl font-black sm:text-5xl">

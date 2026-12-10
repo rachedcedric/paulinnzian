@@ -51,7 +51,7 @@ export function TrackingClient() {
   }
 
   return (
-    <div className="pt-20 min-h-screen bg-white">
+    <div className="pt-20 bg-white">
       {/* Header */}
       <div className="bg-black text-white py-16 px-4">
         <div className="max-w-3xl mx-auto text-center">

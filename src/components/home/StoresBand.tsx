@@ -23,14 +23,16 @@ export function StoresBand({ stores }: { stores: Store[] }) {
           </p>
         </div>
 
-        <ul className="mt-10 flex flex-wrap justify-center gap-2.5">
+        {/* A grid, not a wrapped row: every chip has the same width, so the columns line up. */}
+        <ul className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {stores.map((store) => (
             <li key={store.id}>
               <a
                 href={store.websiteUrl}
                 target="_blank"
                 rel="sponsored noopener noreferrer"
-                className="group flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 py-2 ring-1 ring-black/10 transition-colors hover:bg-ink"
+                title={store.name}
+                className="group flex min-h-11 w-full items-center gap-2 rounded-full bg-cream px-3 py-2 ring-1 ring-black/10 transition-colors hover:bg-ink"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
                   {store.logo ? (
@@ -41,7 +43,7 @@ export function StoresBand({ stores }: { stores: Store[] }) {
                     </span>
                   )}
                 </span>
-                <span className="whitespace-nowrap text-sm font-bold text-ink transition-colors group-hover:text-white">
+                <span className="min-w-0 truncate text-sm font-bold text-ink transition-colors group-hover:text-white">
                   {store.name}
                 </span>
               </a>
