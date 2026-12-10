@@ -1,7 +1,7 @@
 // Server-side request bodies for the Meta Conversions API and the TikTok Events API 2.0. Pure: no network, no database.
 import { createHash } from "node:crypto";
 import { OFFICIAL_FCFA_PER_EUR } from "@/lib/order-list";
-import { META_EVENTS, SITE_URL, TIKTOK_EVENTS, type MarketingAction } from "@/lib/marketing";
+import { META_EVENTS, SITE_URL, TIKTOK_EVENTS, type ConversionMatrix, type MarketingAction } from "@/lib/marketing";
 
 export type CountryCode = "ci" | "sn" | "fr";
 
@@ -140,6 +140,20 @@ export function buildTikTokBody(event: ConversionEvent, pixelId: string, testCod
     properties: event.valueEur !== undefined ? { currency: "EUR", value: event.valueEur } : {},
   };
   return defined({ event_source: "web", event_source_id: pixelId, test_event_code: testCode || undefined, data: [item] });
+}
+
+export type ServerPlatform = "meta" | "tiktok";
+
+/** Configured platforms that receive this action: the matrix filters site conversions; purchases and tests always go. */
+export function sendTargets(
+  config: { meta?: unknown; tiktok?: unknown; matrix: ConversionMatrix },
+  action: ConversionEvent["action"],
+  only?: ServerPlatform,
+): ServerPlatform[] {
+  return (["meta", "tiktok"] as const).filter((platform) => {
+    if (!config[platform] || (only && only !== platform)) return false;
+    return action === "purchase" || action === "test" || config.matrix[action][platform];
+  });
 }
 
 export type SendStatus = "sent" | "rejected" | "error";

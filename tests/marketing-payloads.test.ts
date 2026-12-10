@@ -9,8 +9,21 @@ import {
   normalizeCity,
   phoneDigits,
   purchaseEligible,
+  sendTargets,
   sha256,
 } from "../src/lib/marketing-payloads";
+import { parseMatrix } from "../src/lib/marketing";
+
+test("sendTargets: plateformes configurées, filtrées par la matrice sauf achat et essai", () => {
+  const matrix = parseMatrix('{"whatsapp":{"meta":false}}');
+  const both = { meta: {}, tiktok: {}, matrix };
+  assert.deepEqual(sendTargets(both, "whatsapp"), ["tiktok"]);
+  assert.deepEqual(sendTargets(both, "devis"), ["meta", "tiktok"]);
+  assert.deepEqual(sendTargets({ tiktok: {}, matrix }, "contact"), ["tiktok"]);
+  assert.deepEqual(sendTargets(both, "purchase"), ["meta", "tiktok"]);
+  assert.deepEqual(sendTargets(both, "test", "meta"), ["meta"]);
+  assert.deepEqual(sendTargets({ tiktok: {}, matrix }, "test", "meta"), []);
+});
 
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
