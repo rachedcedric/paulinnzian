@@ -1,19 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSiteConfig } from "./SiteConfigContext";
 
 export function FloatingButtons() {
   const { whatsappUrl } = useSiteConfig();
+  const pathname = usePathname();
   const [showScrollTop, setShowScrollTop] = useState(false);
+  // Which page last reported its [data-hides-whatsapp] block on screen; keyed by path so a stale answer never hides it elsewhere.
+  const [coveredOn, setCoveredOn] = useState<string | null>(null);
+  const covered = coveredOn === pathname;
 
   useEffect(() => {
     const handleScroll = () => setShowScrollTop(window.scrollY > 500);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // A block with its own WhatsApp button (the home hero) hides this one on mobile while it is on screen,
+  // so the round button never sits on top of the hero's buttons.
+  useEffect(() => {
+    const block = document.querySelector("[data-hides-whatsapp]");
+    if (!block) return;
+    const observer = new IntersectionObserver(([entry]) => setCoveredOn(entry.isIntersecting ? pathname : null));
+    observer.observe(block);
+    return () => observer.disconnect();
+  }, [pathname]);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -27,7 +42,11 @@ export function FloatingButtons() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Commander sur WhatsApp"
-        className="group flex items-center gap-2 bg-ink text-white ring-2 ring-[#25D366] rounded-full shadow-lg transition-all hover:shadow-xl [--focus-ring:var(--gold)]"
+        className={cn(
+          "group flex items-center gap-2 bg-ink text-white ring-2 ring-[#25D366] rounded-full shadow-lg transition-all hover:shadow-xl [--focus-ring:var(--gold)]",
+          // invisible also takes it out of the tab order and the accessibility tree while hidden.
+          covered && "max-md:invisible max-md:opacity-0 max-md:translate-y-4"
+        )}
       >
         <div className="w-14 h-14 flex items-center justify-center">
           {/* Green glyph on ink: 9.9:1. White on WhatsApp green is only 2:1. */}

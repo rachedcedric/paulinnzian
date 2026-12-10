@@ -52,6 +52,7 @@ export function HeroSection({ perKgRate }: { perKgRate: PerKgRate | null }) {
   return (
     <section
       aria-labelledby="hero-title"
+      data-hides-whatsapp
       className="relative overflow-hidden bg-ink pt-20 text-white [--focus-ring:var(--gold)]"
     >
       {/* Soft gold glow behind the headline */}
