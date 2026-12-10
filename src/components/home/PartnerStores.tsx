@@ -6,7 +6,7 @@ import type { Store } from "@/types";
 const PARTNER_NAMES = ["temu", "shein"];
 
 /** Highlights the affiliate stores; each card opens the store URL set in Admin → Boutiques. */
-export function PartnerStores({ stores }: { stores: Store[] }) {
+export function PartnerStores({ stores, notice }: { stores: Store[]; notice: string }) {
   const partners = PARTNER_NAMES.flatMap((name) =>
     stores.filter((store) => store.name.trim().toLowerCase().startsWith(name)).slice(0, 1),
   );
@@ -53,9 +53,7 @@ export function PartnerStores({ stores }: { stores: Store[] }) {
           ))}
         </div>
 
-        <p className="mt-4 text-center text-xs text-gray-600">
-          Liens partenaires : une commission peut m&apos;être versée, sans frais supplémentaires pour vous.
-        </p>
+        <p className="mt-4 text-center text-xs text-gray-600">{notice}</p>
       </div>
     </section>
   );

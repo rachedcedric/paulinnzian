@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink, MessageCircle } from "lucide-react";
 import { getSiteSettings, getStorePromos } from "@/actions/public";
 import { DEVIS_FCFA_PER_EUR } from "@/lib/devis";
 import { getWhatsAppLink } from "@/lib/utils";
+import { PROMO_NOTICE, noticeText } from "@/lib/affiliate-notices";
 
 export const revalidate = 300;
 
@@ -50,8 +51,7 @@ export default async function StorePromosPage({ params }: Props) {
           <ArrowLeft className="h-4 w-4" aria-hidden /> Toutes les promos
         </Link>
         <p className="mb-8 rounded-xl border border-[#D99A12]/30 bg-[#FFF8E7] px-4 py-3 text-sm text-gray-700">
-          Liens affiliés : si vous achetez via ces liens, je reçois une petite commission, sans aucun surcoût pour vous.
-          Les prix et les stocks peuvent changer sur {store.name}.
+          {noticeText(settings.promo_notice, PROMO_NOTICE, store.name)}
         </p>
 
         {store.promoProducts.length === 0 ? (
