@@ -13,7 +13,7 @@ export default function CookiesPage() {
       </section>
       <section>
         <h2>Mesure et publicité</h2>
-        <p>Après acceptation, des outils Google, Meta et TikTok peuvent mesurer les visites et l'efficacité des campagnes. Ils peuvent déposer ou lire leurs propres identifiants. Aucun de ces scripts n'est chargé lorsque vous refusez.</p>
+        <p>Après acceptation, des outils Google, Meta et TikTok mesurent les visites et l'efficacité des publicités. Ils peuvent déposer ou lire leurs propres identifiants. Le site peut aussi leur transmettre directement, depuis son serveur, les actions utiles (clic vers WhatsApp, demande de devis, message envoyé) avec votre adresse IP, votre navigateur et ces identifiants ; l'e-mail et le téléphone saisis dans le formulaire de contact leur sont transmis sous une forme brouillée et irréversible (hachage). Aucun de ces envois n'a lieu lorsque vous refusez.</p>
       </section>
       <section>
         <h2>Statistiques anonymes</h2>

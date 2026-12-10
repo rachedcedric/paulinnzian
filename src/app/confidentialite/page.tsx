@@ -14,6 +14,7 @@ export default function PrivacyPage() {
           <li>Gestion des commandes : coordonnées client, boutique, montant, colis, destination et suivi.</li>
           <li>Sécurité : identifiants techniques hachés et compteurs temporaires contre les abus.</li>
           <li>Mesure d'audience et publicité : uniquement après votre consentement.</li>
+          <li>Commandes : lorsqu'une commande est enregistrée, son montant et le téléphone du client (et son e-mail s'il est connu), sous une forme brouillée et irréversible (hachage), peuvent être transmis à Meta et TikTok pour mesurer l'efficacité de leurs publicités.</li>
         </ul>
       </section>
       <section>
