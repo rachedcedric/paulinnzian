@@ -280,6 +280,7 @@ export function DevisClient() {
                   href={getWhatsAppLink(whatsappUrl, whatsappMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-conversion="devis"
                   className="flex-1 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20c058] text-white font-bold px-6 py-4 rounded-full transition-all hover:shadow-lg"
                 >
                   <MessageCircle className="w-4 h-4" />

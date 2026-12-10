@@ -6,6 +6,7 @@ import { LayoutWrapper } from "@/components/layout/LayoutWrapper";
 import { MarketingTracking } from "@/components/analytics/MarketingTracking";
 import { SiteStats } from "@/components/analytics/SiteStats";
 import { getSiteSettings } from "@/actions/public";
+import { publicMarketingConfig } from "@/lib/marketing";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -127,12 +128,7 @@ export default async function RootLayout({
         </LayoutWrapper>
         <Toaster richColors position="top-right" />
         <SiteStats />
-        <MarketingTracking
-          facebookPixelId={settings.facebook_pixel_id}
-          googleAdsId={settings.google_ads_id}
-          googleAnalyticsId={settings.google_analytics_id}
-          tiktokPixelId={settings.tiktok_pixel_id}
-        />
+        <MarketingTracking config={publicMarketingConfig(settings)} />
       </body>
     </html>
   );

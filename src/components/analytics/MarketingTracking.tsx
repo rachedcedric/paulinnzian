@@ -4,38 +4,30 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import type { PublicMarketingConfig } from "@/lib/marketing";
+import { setConversionConfig } from "@/components/analytics/conversions";
 
-interface Props {
-  facebookPixelId?: string;
-  googleAdsId?: string;
-  googleAnalyticsId?: string;
-  tiktokPixelId?: string;
-}
-
-const META_ID = /^\d{5,30}$/;
-const GOOGLE_ADS_ID = /^AW-\d+$/;
-const GOOGLE_ANALYTICS_ID = /^(G|GT)-[A-Z0-9-]+$/;
-const TIKTOK_ID = /^[A-Z0-9]{10,30}$/;
 export const COOKIE_CONSENT_KEY = "paulinnzian-cookie-consent";
 export const COOKIE_CONSENT_EVENT = "cookie-consent-change";
 
-export function MarketingTracking({
-  facebookPixelId,
-  googleAdsId,
-  googleAnalyticsId,
-  tiktokPixelId,
-}: Props) {
+/** `config` comes from publicMarketingConfig: IDs already validated, disabled platforms already left out. */
+export function MarketingTracking({ config }: { config: PublicMarketingConfig }) {
   const pathname = usePathname();
   const firstPage = useRef(true);
   const [consent, setConsent] = useState<"accepted" | "rejected" | null>(null);
   const [choiceMade, setChoiceMade] = useState(false);
-  const meta = META_ID.test(facebookPixelId ?? "") ? facebookPixelId : undefined;
-  const ads = GOOGLE_ADS_ID.test(googleAdsId ?? "") ? googleAdsId : undefined;
-  const analytics = GOOGLE_ANALYTICS_ID.test(googleAnalyticsId ?? "") ? googleAnalyticsId : undefined;
-  const tiktok = TIKTOK_ID.test(tiktokPixelId ?? "") ? tiktokPixelId : undefined;
+  const meta = config.metaPixelId;
+  const ads = config.googleAdsId;
+  const analytics = config.ga4Id;
+  const tiktok = config.tiktokPixelId;
   const googleId = analytics ?? ads;
   const hasMarketing = Boolean(googleId || meta || tiktok);
   const trackingEnabled = consent === "accepted" && !pathname.startsWith("/admin");
+
+  // Conversions fire only after consent, and never from the admin pages.
+  useEffect(() => {
+    setConversionConfig(trackingEnabled ? config : null);
+  }, [config, trackingEnabled]);
 
   useEffect(() => {
     const updateConsent = () => {

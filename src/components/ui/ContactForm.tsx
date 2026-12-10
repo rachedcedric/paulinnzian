@@ -4,6 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { contactSchema, type ContactFormData } from "@/lib/validations";
 import { submitContactForm } from "@/actions/public";
+import { firePixels, prepareConversion } from "@/components/analytics/conversions";
+import { recordSiteEvent } from "@/components/analytics/site-events";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { useState } from "react";
@@ -21,10 +23,14 @@ export function ContactForm() {
 
   async function onSubmit(data: ContactFormData) {
     setIsSubmitting(true);
-    const result = await submitContactForm(data);
+    // Null without marketing consent: the message then goes without any ad id.
+    const conversion = prepareConversion();
+    const result = await submitContactForm(data, conversion ?? undefined);
     setIsSubmitting(false);
 
     if (result.success) {
+      if (conversion) firePixels("contact", conversion.id);
+      recordSiteEvent("contact", window.location.pathname);
       toast.success("Message envoyé ! Je vous réponds très vite.");
       reset();
     } else {
