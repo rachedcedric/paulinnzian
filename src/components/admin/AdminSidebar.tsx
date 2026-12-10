@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 import {
   LayoutDashboard, Package, Store, DollarSign, Star, HelpCircle,
   MessageSquare, Settings, LogOut, X, Users,
-  UserCog, BarChart3, Tag, Truck,
+  UserCog, BarChart3, Tag, Truck, Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ const navItems = [
   { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
   { href: "/admin/messages", label: "Messages", icon: MessageSquare },
   { href: "/admin/utilisateurs", label: "Administrateurs", icon: UserCog, superAdminOnly: true },
+  { href: "/admin/marketing", label: "Marketing", icon: Target, superAdminOnly: true },
   { href: "/admin/parametres", label: "Paramètres", icon: Settings, superAdminOnly: true },
 ];
 

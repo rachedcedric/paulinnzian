@@ -1,6 +1,5 @@
 "use server";
 
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCachedSiteSettings, HERO_IMAGE_PATH, invalidateSiteSettingsCache } from "@/lib/site-settings";
 import {
@@ -35,43 +34,23 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { sendOrderPurchase } from "@/lib/marketing-send";
+import { MARKETING_SETTING_KEYS } from "@/lib/marketing";
+import { requireManager, requireSuperAdmin, requireViewer } from "@/lib/admin-guard";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import {
-  hasAdminRole,
-  MANAGER_ROLES,
-  SUPER_ADMIN_ROLES,
-  VIEWER_ROLES,
-  type AdminRole,
-} from "@/lib/admin-permissions";
-
-async function requireRole(allowedRoles: readonly AdminRole[]) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Non autorisé");
-
-  const user = await prisma.adminUser.findUnique({
-    where: { id: session.user.id },
-    select: { role: true },
-  });
-  if (!user || !hasAdminRole(user.role, allowedRoles)) throw new Error("Accès interdit");
-  return session;
-}
-
-const requireViewer = () => requireRole(VIEWER_ROLES);
-const requireManager = () => requireRole(MANAGER_ROLES);
-const requireSuperAdmin = () => requireRole(SUPER_ADMIN_ROLES);
+import type { AdminRole } from "@/lib/admin-permissions";
 
 const SITE_SETTING_KEYS = new Set([
   "site_name", "site_slogan", "whatsapp_number", "whatsapp_link", "phone_ci",
   "whatsapp_channel_url", "whatsapp_group_url",
   "address_paris", "address_abidjan", "facebook_url", "instagram_url", "tiktok_url", "hero_title",
-  "hero_subtitle", "meta_description", "facebook_pixel_id", "google_ads_id",
-  "google_analytics_id", "tiktok_pixel_id",
+  "hero_subtitle", "meta_description",
   // announcement_date is no longer shown, but stays accepted: the stored value comes back with every save.
   "announcement_enabled", "announcement_text", "announcement_link", "announcement_date",
   "hero_eyebrow", "hero_title_before", "hero_title_highlight", "hero_title_after",
   "hero_tagline", "hero_subtitle_text", "hero_cta_primary", "hero_cta_secondary", "hero_image",
 ]);
+const MARKETING_KEYS: ReadonlySet<string> = new Set(MARKETING_SETTING_KEYS);
 const SETTING_URL_HOSTS: Record<string, readonly string[]> = {
   whatsapp_link: ["wa.me", "api.whatsapp.com"],
   whatsapp_channel_url: ["whatsapp.com", "www.whatsapp.com"],
@@ -87,10 +66,13 @@ const SETTING_MAX_LENGTH: Record<string, number> = {
 function validateSiteSettings(data: unknown) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const entries = Object.entries(data);
-  if (entries.length > SITE_SETTING_KEYS.size) return null;
+  // Paramètres sends back every stored setting, marketing ones included: count them in the limit, then leave them alone.
+  if (entries.length > SITE_SETTING_KEYS.size + MARKETING_SETTING_KEYS.length) return null;
 
   const settings: Record<string, string> = {};
   for (const [key, rawValue] of entries) {
+    // Owned by the Marketing page: a Paramètres save must never overwrite them with the values it loaded earlier.
+    if (MARKETING_KEYS.has(key)) continue;
     const maxLength = SETTING_MAX_LENGTH[key] ?? 1_000;
     if (!SITE_SETTING_KEYS.has(key) || typeof rawValue !== "string" || rawValue.length > maxLength) return null;
     const value = rawValue.trim();

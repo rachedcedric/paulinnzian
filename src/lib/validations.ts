@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/order-list";
+import {
+  GOOGLE_ADS_ID,
+  GOOGLE_ADS_LABEL,
+  GOOGLE_ANALYTICS_ID,
+  META_PIXEL_ID,
+  TIKTOK_PIXEL_ID,
+  type MarketingSettingKey,
+} from "@/lib/marketing";
 
 export const entityIdSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/);
 export const trackingLookupSchema = z.string().trim().min(3).max(100).regex(/^[\p{L}\p{N}._-]+$/u).transform((value) => value.toUpperCase());
@@ -177,6 +185,40 @@ export const conversionContextSchema = z.object({
 // Contact goes through the form's server action and purchase through the admin: the public beacon only takes these two.
 export const conversionBeaconSchema = conversionContextSchema.extend({ a: z.enum(["whatsapp", "devis"]) });
 export type ConversionContext = z.infer<typeof conversionContextSchema>;
+
+// An empty value clears the setting.
+const emptyOr = (pattern: RegExp) => z.string().trim().max(100).refine((value) => value === "" || pattern.test(value)).optional();
+// "" = never set: platforms stay on, sending orders stays off.
+const onOff = z.enum(["true", "false", ""]).optional();
+const testCode = z.string().regex(/^[A-Za-z0-9_-]{0,50}$/).optional();
+
+export const marketingSettingsSchema = z.strictObject({
+  facebook_pixel_id: emptyOr(META_PIXEL_ID),
+  tiktok_pixel_id: emptyOr(TIKTOK_PIXEL_ID),
+  google_ads_id: emptyOr(GOOGLE_ADS_ID),
+  google_analytics_id: emptyOr(GOOGLE_ANALYTICS_ID),
+  google_ads_label_whatsapp: emptyOr(GOOGLE_ADS_LABEL),
+  google_ads_label_devis: emptyOr(GOOGLE_ADS_LABEL),
+  google_ads_label_contact: emptyOr(GOOGLE_ADS_LABEL),
+  marketing_meta_enabled: onOff,
+  marketing_tiktok_enabled: onOff,
+  marketing_google_enabled: onOff,
+  marketing_purchase_enabled: onOff,
+  marketing_matrix: z
+    .string()
+    .max(2_000)
+    .refine((value) => {
+      try {
+        JSON.parse(value);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .optional(),
+  meta_test_event_code: testCode,
+  tiktok_test_event_code: testCode,
+} satisfies Record<MarketingSettingKey, z.ZodType>);
 
 export type ContactFormData = z.infer<typeof contactSchema>;
 export type StoreFormData = z.infer<typeof storeSchema>;

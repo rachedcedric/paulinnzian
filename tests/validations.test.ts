@@ -4,6 +4,7 @@ import {
   conversionBeaconSchema,
   entityIdSchema,
   exchangeRateUpdateSchema,
+  marketingSettingsSchema,
   orderSchema,
   orderWeightSchema,
   shippingRateUpdateSchema,
@@ -11,6 +12,7 @@ import {
   trackingEventSchema,
   trackingLookupSchema,
 } from "../src/lib/validations";
+import { MARKETING_SETTING_KEYS } from "../src/lib/marketing";
 
 test("entity IDs accept application IDs and reject unsafe input", () => {
   assert.equal(entityIdSchema.safeParse("cm123_example-ID").success, true);
@@ -91,4 +93,19 @@ test("conversionBeaconSchema n'accepte que whatsapp et devis", () => {
   assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "contact" }).success, false);
   assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "purchase" }).success, false);
   assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "devis", id: "pas-un-uuid" }).success, false);
+});
+
+test("marketingSettingsSchema", () => {
+  assert.equal(marketingSettingsSchema.safeParse({ facebook_pixel_id: "123456789012345", google_ads_label_devis: "AbC-d_1" }).success, true);
+  assert.equal(marketingSettingsSchema.safeParse({ facebook_pixel_id: "abc" }).success, false);
+  assert.equal(marketingSettingsSchema.safeParse({ marketing_purchase_enabled: "oui" }).success, false);
+  assert.equal(marketingSettingsSchema.safeParse({ meta_test_event_code: "TEST 1;" }).success, false);
+  assert.equal(marketingSettingsSchema.safeParse({ facebook_pixel_id: "" }).success, true);
+});
+
+test("marketingSettingsSchema accepte la page Marketing d'une installation neuve", () => {
+  // adminGetMarketing renvoie "" pour chaque réglage jamais enregistré ; la page les renvoie tels quels.
+  const fresh = Object.fromEntries(MARKETING_SETTING_KEYS.map((key) => [key, ""]));
+  const result = marketingSettingsSchema.safeParse({ ...fresh, marketing_matrix: "{}" });
+  assert.deepEqual(result.success ? [] : result.error.issues.map((issue) => issue.path[0]), []);
 });
