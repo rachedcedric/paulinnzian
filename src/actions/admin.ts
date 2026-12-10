@@ -33,6 +33,8 @@ import { ARTICLE_TYPE_LABELS, ORDER_STATUS_LABELS } from "@/types";
 import { buildDashboardPeriods, dashboardHistoryStart } from "@/lib/dashboard-stats";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { sendOrderPurchase } from "@/lib/marketing-send";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import {
@@ -266,6 +268,8 @@ export async function createOrder(data: unknown) {
     });
     revalidatePath("/admin/commandes");
     revalidatePath("/admin/clients");
+    // The purchase goes out once, at the first save that carries an amount; sendOrderPurchase checks the switch and the 7-day limit.
+    if (order.amount && !order.purchaseSentAt) after(() => sendOrderPurchase(order.id));
     return { success: true, order };
   } catch {
     return { success: false, error: "Erreur lors de la création" };
@@ -318,6 +322,7 @@ export async function updateOrder(id: string, data: unknown) {
     });
     revalidatePath("/admin/commandes");
     revalidatePath("/admin/clients");
+    if (order.amount && !order.purchaseSentAt) after(() => sendOrderPurchase(order.id));
     return { success: true, order };
   } catch {
     return { success: false, error: "Erreur lors de la mise à jour" };
