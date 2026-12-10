@@ -8,6 +8,7 @@ import {
   fcfaToEur,
   normalizeCity,
   phoneDigits,
+  purchaseDecision,
   purchaseEligible,
   sendTargets,
   sha256,
@@ -52,11 +53,18 @@ test("countryCode, normalizeCity, fcfaToEur", () => {
 test("purchaseEligible: montant, jamais envoyé, moins de 7 jours", () => {
   const now = new Date("2026-12-10T12:00:00Z");
   const recent = new Date("2026-12-08T12:00:00Z");
-  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: null, createdAt: recent }, now), true);
-  assert.equal(purchaseEligible({ amount: null, purchaseSentAt: null, createdAt: recent }, now), false);
-  assert.equal(purchaseEligible({ amount: 0, purchaseSentAt: null, createdAt: recent }, now), false);
-  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: recent, createdAt: recent }, now), false);
-  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: null, createdAt: new Date("2026-12-02T12:00:00Z") }, now), false);
+  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: null, createdAt: recent, orderDate: recent }, now), true);
+  assert.equal(purchaseEligible({ amount: null, purchaseSentAt: null, createdAt: recent, orderDate: recent }, now), false);
+  assert.equal(purchaseEligible({ amount: 0, purchaseSentAt: null, createdAt: recent, orderDate: recent }, now), false);
+  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: recent, createdAt: recent, orderDate: recent }, now), false);
+  assert.equal(purchaseEligible({ amount: 50000, purchaseSentAt: null, createdAt: new Date("2026-12-02T12:00:00Z"), orderDate: recent }, now), false);
+});
+
+test("purchaseEligible: une commande saisie aujourd'hui mais datée d'il y a plus de 7 jours n'est pas envoyée", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const backdated = { amount: 65596, purchaseSentAt: null, createdAt: now, orderDate: new Date("2026-11-15T00:00:00Z") };
+  assert.equal(purchaseEligible(backdated, now), false);
+  assert.equal(purchaseEligible({ ...backdated, orderDate: new Date("2026-12-09T00:00:00Z") }, now), true);
 });
 
 test("buildMetaBody: achat en messagerie, données hachées, valeur en euros", () => {
@@ -142,4 +150,14 @@ test("classifyResponse range chaque réponse en envoyé, refusé ou erreur", () 
   });
   assert.equal(classifyResponse("tiktok", 0, null).status, "error");
   assert.equal(classifyResponse("meta", 400, { error: { message: "x".repeat(400) } }).error?.length, 300);
+});
+
+test("purchaseDecision: une commande enregistrée pendant que l'envoi est coupé n'est jamais envoyée plus tard", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const order = { amount: 50000, purchaseSentAt: null, createdAt: now, orderDate: now };
+  assert.equal(purchaseDecision(order, false, now), "close");
+  assert.equal(purchaseDecision(order, true, now), "send");
+  assert.equal(purchaseDecision({ ...order, purchaseSentAt: now }, true, now), "skip");
+  assert.equal(purchaseDecision({ ...order, amount: null }, false, now), "skip");
+  assert.equal(purchaseDecision({ ...order, orderDate: new Date("2026-11-15T00:00:00Z") }, true, now), "skip");
 });

@@ -18,8 +18,11 @@ const nextConfig: NextConfig = {
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "style-src 'self' 'unsafe-inline'",
-      `script-src 'self' 'unsafe-inline'${developmentEval} https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com`,
-      "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.facebook.com https://analytics.tiktok.com",
+      // Google Ads conversions (gtag.js with an AW- ID) load a script from googleads.g.doubleclick.net
+      // and post to www.google.com, www.googleadservices.com and ad.doubleclick.net.
+      `script-src 'self' 'unsafe-inline'${developmentEval} https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://connect.facebook.net https://analytics.tiktok.com`,
+      "connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.facebook.com https://analytics.tiktok.com",
+      "frame-src 'self' https://td.doubleclick.net https://bid.g.doubleclick.net",
       "upgrade-insecure-requests",
     ].join("; ");
 

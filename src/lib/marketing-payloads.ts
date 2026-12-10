@@ -46,14 +46,31 @@ export function fcfaToEur(amountFcfa: number) {
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Meta refuses a whole request holding an event older than 7 days, so older orders are never sent. */
-export function purchaseEligible(order: { amount: number | null; purchaseSentAt: Date | null; createdAt: Date }, now: Date) {
+/**
+ * Meta refuses a whole request holding an event older than 7 days, so older orders are never sent.
+ * Both dates count: the owner can record today an order dated weeks ago.
+ */
+export function purchaseEligible(
+  order: { amount: number | null; purchaseSentAt: Date | null; createdAt: Date; orderDate: Date },
+  now: Date,
+) {
   return (
     order.amount != null &&
     order.amount > 0 &&
     order.purchaseSentAt === null &&
-    now.getTime() - order.createdAt.getTime() < SEVEN_DAYS_MS
+    now.getTime() - order.createdAt.getTime() < SEVEN_DAYS_MS &&
+    now.getTime() - order.orderDate.getTime() < SEVEN_DAYS_MS
   );
+}
+
+/**
+ * "close" marks an order recorded while sending is off (switch off or no platform set up) as handled,
+ * so switching on later never reports orders taken before the owner validated the privacy text.
+ */
+export function purchaseDecision(order: Parameters<typeof purchaseEligible>[0], sendingOn: boolean, now: Date): "send" | "close" | "skip" {
+  if (order.amount == null || order.amount <= 0 || order.purchaseSentAt !== null) return "skip";
+  if (!sendingOn) return "close";
+  return purchaseEligible(order, now) ? "send" : "skip";
 }
 
 export interface ConversionUser {

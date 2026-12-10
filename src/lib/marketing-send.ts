@@ -11,7 +11,7 @@ import {
   fcfaToEur,
   normalizeCity,
   phoneDigits,
-  purchaseEligible,
+  purchaseDecision,
   sendTargets,
   type ConversionEvent,
   type SendStatus,
@@ -143,22 +143,23 @@ export async function sendConversion(
 export async function sendOrderPurchase(orderId: string): Promise<void> {
   try {
     const config = await getMarketingServerConfig();
-    if (!config.purchaseEnabled || (!config.meta && !config.tiktok)) return;
+    const sendingOn = config.purchaseEnabled && Boolean(config.meta || config.tiktok);
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       select: {
-        id: true, trackingNumber: true, amount: true, purchaseSentAt: true, createdAt: true,
+        id: true, trackingNumber: true, amount: true, purchaseSentAt: true, createdAt: true, orderDate: true,
         articleType: true, weight: true, kgRate: true, luxePercent: true,
         customerPhone: true, customerEmail: true, destinationCity: true, destinationCountry: true,
       },
     });
     const now = new Date();
-    if (!order || !purchaseEligible(order, now)) return;
+    const decision = order ? purchaseDecision(order, sendingOn, now) : "skip";
+    if (decision === "skip") return;
 
-    // Claim the send first, so two saves in a row cannot both report the order.
+    // Claim the order first, so two saves in a row cannot both report it; "close" claims without sending.
     const claimed = await prisma.order.updateMany({ where: { id: orderId, purchaseSentAt: null }, data: { purchaseSentAt: now } });
-    if (claimed.count !== 1) return;
+    if (claimed.count !== 1 || decision === "close" || !order) return;
 
     const country = countryCode(order.destinationCountry);
     await sendConversion(
