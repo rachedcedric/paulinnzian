@@ -1,12 +1,17 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { contactSchema, trackingLookupSchema } from "@/lib/validations";
+import { contactSchema, conversionContextSchema, trackingLookupSchema } from "@/lib/validations";
 import { consumeRateLimit, getRequestFingerprint } from "@/lib/rate-limit";
 import { getCachedSiteSettings } from "@/lib/site-settings";
+import { sendConversion } from "@/lib/marketing-send";
+import { phoneDigits } from "@/lib/marketing-payloads";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { after } from "next/server";
 
-export async function submitContactForm(formData: unknown) {
+/** `marketing` carries the ad-click ids, sent by the browser only when the visitor accepted the marketing cookies. */
+export async function submitContactForm(formData: unknown, marketing?: unknown) {
   const fingerprint = await getRequestFingerprint();
   const rateLimit = await consumeRateLimit("contact", fingerprint, 3, 10 * 60 * 1000);
   if (!rateLimit.allowed) {
@@ -29,10 +34,38 @@ export async function submitContactForm(formData: unknown) {
       },
     });
     revalidatePath("/admin/messages");
-    return { success: true };
   } catch {
     return { success: false, error: "Erreur lors de l'envoi" };
   }
+
+  const context = conversionContextSchema.safeParse(marketing);
+  if (context.success) {
+    const userAgent = (await headers()).get("user-agent") ?? undefined;
+    const { email, phone } = parsed.data;
+    after(() =>
+      sendConversion(
+        {
+          action: "contact",
+          eventId: context.data.id,
+          eventTime: Math.floor(Date.now() / 1000),
+          url: context.data.u,
+          user: {
+            ip: fingerprint === "unknown" ? undefined : fingerprint,
+            userAgent,
+            fbp: context.data.fbp,
+            fbc: context.data.fbc,
+            ttp: context.data.ttp,
+            ttclid: context.data.ttclid,
+            email: email || undefined,
+            // No country on the form: a local number stays unsent rather than guessed (France and Côte d'Ivoire share the 10-digit shape).
+            phoneDigits: phoneDigits(phone, null) ?? undefined,
+          },
+        },
+        "visitor",
+      ),
+    );
+  }
+  return { success: true };
 }
 
 export async function getStores(category?: string, search?: string) {

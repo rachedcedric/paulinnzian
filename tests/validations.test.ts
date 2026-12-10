@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  conversionBeaconSchema,
   entityIdSchema,
   exchangeRateUpdateSchema,
   orderSchema,
@@ -82,4 +83,12 @@ test("orders and tracking events require valid business dates", () => {
     title: "Commande achetée",
     eventDate: "2026-08-12",
   }).eventDate, "2026-08-12T12:00:00");
+});
+
+test("conversionBeaconSchema n'accepte que whatsapp et devis", () => {
+  const base = { id: "3f1c9a8e-2b4d-4c6e-8f0a-1b2c3d4e5f60", u: "https://paulinnzian.com/" };
+  assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "whatsapp" }).success, true);
+  assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "contact" }).success, false);
+  assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "purchase" }).success, false);
+  assert.equal(conversionBeaconSchema.safeParse({ ...base, a: "devis", id: "pas-un-uuid" }).success, false);
 });

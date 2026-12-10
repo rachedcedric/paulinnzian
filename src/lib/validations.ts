@@ -165,6 +165,19 @@ export const devisFormSchema = z.object({
   lines: z.array(devisLineSchema).min(1, "Ajoutez au moins une boutique"),
 });
 
+/** Ad-click identifiers a visitor's browser sends with a conversion. Never personal data. */
+export const conversionContextSchema = z.object({
+  id: z.uuid(),
+  u: z.string().url().max(1_000),
+  fbp: z.string().max(200).optional(),
+  fbc: z.string().max(500).optional(),
+  ttp: z.string().max(200).optional(),
+  ttclid: z.string().max(500).optional(),
+});
+// Contact goes through the form's server action and purchase through the admin: the public beacon only takes these two.
+export const conversionBeaconSchema = conversionContextSchema.extend({ a: z.enum(["whatsapp", "devis"]) });
+export type ConversionContext = z.infer<typeof conversionContextSchema>;
+
 export type ContactFormData = z.infer<typeof contactSchema>;
 export type StoreFormData = z.infer<typeof storeSchema>;
 export type PromoProductFormData = z.input<typeof promoProductSchema>;

@@ -4,7 +4,7 @@ import { consumeRateLimit, getRequestFingerprint } from "@/lib/rate-limit";
 import { classifyVisit, deviceFromUserAgent, isBot } from "@/lib/site-stats";
 
 const eventSchema = z.object({
-  t: z.enum(["visit", "page", "click"]),
+  t: z.enum(["visit", "page", "click", "devis", "contact"]),
   p: z.string().startsWith("/").max(300),
   r: z.string().max(1_000).default(""),
   q: z.string().max(1_000).default(""),
